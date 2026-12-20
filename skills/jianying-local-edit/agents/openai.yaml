@@ -1,0 +1,4 @@
+interface:
+  display_name: "剪映本地工程剪辑"
+  short_description: "直接修改剪映本地可编辑草稿，保留手动调整并自动备份、核验和回退"
+  default_prompt: "请用 $jianying-local-edit 直接剪辑我指定的本地剪映草稿，保留手改内容，备份后核验修改。"

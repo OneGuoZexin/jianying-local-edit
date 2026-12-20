@@ -1,0 +1,40 @@
+# Python and development environments
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+.pytest_cache/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Local runtime and downloads
+*.exe
+*.dll
+*.msi
+*.zip
+*.7z
+*.rar
+
+# Drafts, media, local plans and transaction records
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.m4a
+*.srt
+*.ass
+*.tmp
+*.log
+*.jsonl
+*.json
+!skills/jianying-local-edit/scripts/runtime_hashes.json
+.locked
+Timelines/
+JianyingPro Drafts/
+jobs/
+backup/
+staged/
