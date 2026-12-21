@@ -79,3 +79,8 @@ py -3.11 -B -m unittest discover -s tests -v
 ## 许可与致谢
 
 项目原创部分采用 [MIT 许可](LICENSE)。随附的两个草稿读写模块来自 [aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)，保留 [Apache-2.0 许可](skills/jianying-local-edit/scripts/formatlib/LICENSE)与上游署名。详见[第三方声明](skills/jianying-local-edit/THIRD_PARTY.md)。
+
+
+## 文字入场动画 · v0.2.0
+
+可以说“把第 8 秒的标题改成『这一年，我去了很多地方』，加 0.5 秒向上滑动入场，保留字体和颜色”。对已有单样式字幕使用 subtitle 的 rise_ms 参数。需要本机已缓存剪映「向上滑动」文字预设，安装包不含预设。已有动画或关键帧时会停止。暂未提供通用转场、蒙版和任意特效操作。详见[剪辑操作](skills/jianying-local-edit/references/operations.md)。

@@ -1,7 +1,7 @@
 """Small, ID-bound operations on an in-memory Draft. No live file writes."""
 from draft import compact,lookup,allsegments,bounds,material_map,label,require,Path
 from fractions import Fraction
-import copy, json, math, subprocess, uuid
+import copy, json, math, os, subprocess, uuid
 
 def new_id():
     return str(uuid.uuid4()).upper()
@@ -77,6 +77,29 @@ def replace(draft,a,s,op,rate):
     if draft.meta.get("draft_timeline_materials_size_",0)>0:
         draft.meta["draft_timeline_materials_size_"]+=p.stat().st_size-Path(old).stat().st_size
 
+def slide_up(doc, segment, ms):
+    """Attach the native cached preset without rewriting existing motion."""
+    duration = segment["target_timerange"]["duration"]
+    require(type(ms) is int and 0 < ms * 1000 < duration, "Invalid entrance length")
+    require(not segment.get("common_keyframes") and not segment.get("keyframe_refs"),
+            "Existing keyframes")
+    refs = segment.get("extra_material_refs", [])
+    animations = doc["materials"].get("material_animations", [])
+    require(not any(entry["id"] in refs for entry in animations), "Existing animation")
+    rid = "6763470111253729803"
+    root = Path(os.environ["LOCALAPPDATA"]) / "JianyingPro/User Data/Cache/lyra-cli/material-cache/anim_text"
+    folders = [p for p in (root / rid / rid).glob("*")
+               if (p / "config.json").is_file() and (p / "anim.prefab").is_file()]
+    require(len(folders) == 1, "Need a single cached native slide up text preset")
+    anim = dict(id=rid, type="in", duration=ms * 1000, path=str(folders[0]),
+                resource_id=rid, source_platform=1, name="向上滑动",
+                category_id="2066", material_type="1")
+    ref = new_id()
+    doc["materials"].setdefault("material_animations", []).append(
+        dict(id=ref, type="sticker_animation", animations=[anim]))
+    segment.setdefault("extra_material_refs", []).append(ref)
+
+
 def apply_plan(draft,plan):
     require(set(plan)<={"fps","edits"} and plan["edits"],"Empty or unknown plan")
     d=draft.doc
@@ -85,7 +108,7 @@ def apply_plan(draft,plan):
     track_of={s["id"]:tr for tr in d["tracks"] for s in tr.get("segments",[])}
     timing=set()
     changes=[]
-    allowed={"subtitle":{"text","frames"},"insert_subtitle":{"text","frames"},
+    allowed={"subtitle":{"text","frames","rise_ms"},"insert_subtitle":{"text","frames"},
              "replace":{"path","frames","source_us"},"volume":{"gain"},"timing":{"frames"}}
     for op in plan["edits"]:
         action=op["op"]
@@ -120,6 +143,9 @@ def apply_plan(draft,plan):
             require("frames" in op and (track["type"]=="text" or before[1]-before[0]==s["target_timerange"]["duration"] or abs(before[1]-before[0]-s["target_timerange"]["duration"])==1),"Only move AV segments. Use replace for retrimming.")
         if action in ("subtitle","insert_subtitle"):
             caption(a,op["text"])
+            if "rise_ms" in op:
+                require(track["type"] == "text", "Expected a text track")
+                slide_up(d, s, op["rise_ms"])
         if action=="replace":
             rate=plan.get("fps") or d.get("fps")
             require(rate,"Verify the FPS for replacements")

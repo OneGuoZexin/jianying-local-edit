@@ -1,6 +1,7 @@
 """Exercise the CLI on disposable, synthetic JSON drafts with no media files."""
 
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -52,7 +53,7 @@ class DraftSmokeTest(unittest.TestCase):
         cmd = [sys.executable, "-B", "-X", "utf8", CLI, action, "--draft", self.draft]
         if action != "inspect":
             cmd.extend(["--job", self.job])
-        result = subprocess.run([*cmd, *args], capture_output=True, encoding="utf-8", timeout=30)
+        result = subprocess.run([*cmd, *args], capture_output=True, env=dict(os.environ, LOCALAPPDATA=str(getattr(self, "local", self.draft.parent))), encoding="utf-8", timeout=30)
         if error is not None:
             self.assertNotEqual(result.returncode, 0)
             self.assertIn(error, result.stderr)
@@ -67,6 +68,50 @@ class DraftSmokeTest(unittest.TestCase):
         self.assertEqual(self.main.read_bytes(), self.original)
         self.assertEqual(self.mirror.read_bytes(), self.original)
         return review["review"]
+
+    def enable_slide(self, ms=500):
+        write_json(self.plan, {"edits": [
+            {"op": "subtitle", "segment": "s1", "old": OLD, "text": NEW, "rise_ms": ms}
+        ]})
+        root = self.draft.parent / "local"
+        self.local = root
+        rid = "6763470111253729803"
+        return root / "JianyingPro/User Data/Cache/lyra-cli/material-cache/anim_text" / rid / rid / "preset"
+
+    def test_slide_and_restore(self):
+        folder = self.enable_slide()
+        folder.mkdir(parents=True)
+        for name in ("config.json", "anim.prefab"):
+            (folder / name).touch()
+        token = self.stage()
+        self.cli("apply", "--review", token)
+        doc = json.loads(self.main.read_bytes())
+        entry, = doc["materials"]["material_animations"]
+        self.assertEqual(doc["tracks"][0]["segments"][0]["extra_material_refs"], [entry["id"]])
+        motion, = entry["animations"]
+        self.assertEqual((motion["name"], motion["duration"], motion["type"]), ("向上滑动", 500000, "in"))
+        self.cli("restore", "--review", token)
+        self.assertEqual(self.main.read_bytes(), self.original)
+
+    def test_missing_preset(self):
+        self.enable_slide()
+        self.cli("prepare")
+        self.cli("stage", "--plan", self.plan, error="single cached")
+        self.assertEqual(self.main.read_bytes(), self.original)
+
+    def test_overlong_slide(self):
+        self.enable_slide(1000)
+        self.cli("prepare")
+        self.cli("stage", "--plan", self.plan, error="Invalid entrance length")
+
+    def test_existing_keyframes(self):
+        self.enable_slide()
+        doc = json.loads(self.original)
+        doc["tracks"][0]["segments"][0]["common_keyframes"] = [{"id": "kf"}]
+        for f in (self.main, self.mirror):
+            write_json(f, doc)
+        self.cli("prepare")
+        self.cli("stage", "--plan", self.plan, error="Existing keyframes")
 
     def test_edit_and_restore(self):
         info = self.cli("inspect", "--start", "0", "--end", "1")
