@@ -15,12 +15,34 @@ def microseconds(plan,doc,pair):
     start,end=[int(f*1000000/rate) for f in pair]
     return dict(start=start,duration=end-start)
 
+def empty_words(value):
+    # capcut-mate emits all three empty arrays even for plain captions.
+    return value in (None, "", [], {}, {"start_time": [], "end_time": [], "text": []})
+
+def empty_animation(ref):
+    return dict(id=ref, type="sticker_animation", multi_language_current="none", animations=[])
+
+def clone_caption_refs(doc, segment):
+    refs = segment.get("extra_material_refs")
+    if not refs:
+        return
+    # Only accept the exact empty animation emitted on plain mate captions.
+    # Never share the original animation material with the new segment.
+    require(isinstance(refs, list) and len(refs) == 1 and isinstance(refs[0], str)
+            and refs[0], "Use a simple text template")
+    animations = doc["materials"].get("material_animations", [])
+    require(empty_animation(refs[0]) in animations, "Use a simple text template")
+    empty = empty_animation(new_id())
+    animations.append(empty)
+    segment["extra_material_refs"] = [empty["id"]]
+
 def caption(a,text):
     require(a.get("type") in ("text","subtitle") and text and isinstance(text,str),"Expected a simple caption")
     data=json.loads(a["content"])
     styles=data["styles"]
     require(len(styles)==1 and styles[0].get("range")==[0,len(data["text"])],"Multiple or nonstandard text runs. Review manually.")
-    require(not any(a.get(x) for x in ("words","current_words","base_content")),"Timed words or alternative text require dedicated editing")
+    require(empty_words(a.get("words")) and empty_words(a.get("current_words"))
+            and not a.get("base_content"), "Timed words or alternative text require dedicated editing")
     require(all(ord(ch)<=65535 for ch in text),"Review UTF-16 positions for emoji")
     data["text"]=text
     styles[0]["range"]=[0,len(text)]
@@ -84,8 +106,15 @@ def slide_up(doc, segment, ms):
     require(not segment.get("common_keyframes") and not segment.get("keyframe_refs"),
             "Existing keyframes")
     refs = segment.get("extra_material_refs", [])
+    require(isinstance(refs, list) and all(isinstance(r, str) and r for r in refs),
+            "Invalid animation references")
     animations = doc["materials"].get("material_animations", [])
-    require(not any(entry["id"] in refs for entry in animations), "Existing animation")
+    attached = [entry for entry in animations if entry["id"] in refs]
+    if attached:
+        # Only fill the one empty, private slot generated for a plain caption.
+        require(len(refs) == 1 and attached == [empty_animation(refs[0])], "Existing animation")
+        require(sum(refs[0] in (s.get("extra_material_refs") or []) for s in allsegments(doc)) == 1,
+                "Shared animation")
     rid = "6763470111253729803"
     root = Path(os.environ["LOCALAPPDATA"]) / "JianyingPro/User Data/Cache/lyra-cli/material-cache/anim_text"
     folders = [p for p in (root / rid / rid).glob("*")
@@ -94,6 +123,9 @@ def slide_up(doc, segment, ms):
     anim = dict(id=rid, type="in", duration=ms * 1000, path=str(folders[0]),
                 resource_id=rid, source_platform=1, name="向上滑动",
                 category_id="2066", material_type="1")
+    if attached:
+        attached[0]["animations"].append(anim)
+        return
     ref = new_id()
     doc["materials"].setdefault("material_animations", []).append(
         dict(id=ref, type="sticker_animation", animations=[anim]))
@@ -122,8 +154,9 @@ def apply_plan(draft,plan):
         if action in ("replace","subtitle"):
             require(sum(z["material_id"]==a["id"] for z in allsegments(d))==1,"Duplicate material first")
         if action=="insert_subtitle":
-            require(track["type"]=="text" and "frames" in op and not s.get("extra_material_refs") and not s.get("common_keyframes") and not s.get("keyframe_refs"),"Use a simple text template")
+            require(track["type"]=="text" and "frames" in op and not s.get("common_keyframes") and not s.get("keyframe_refs"),"Use a simple text template")
             s=copy.deepcopy(original)
+            clone_caption_refs(d, s)
             a=copy.deepcopy(a)
             s["id"]=new_id()
             a["id"]=s["material_id"]=new_id()

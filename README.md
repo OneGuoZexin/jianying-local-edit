@@ -1,12 +1,23 @@
 # 剪映本地草稿编辑 · Codex Skill
 
-把已经剪到一半的工程交给 Codex，告诉它要改哪几秒。改完后，你可以在 Windows 版剪映专业版里继续手动剪辑。
+告诉 Codex 要改哪几秒，保留手动剪好的部分。可以先看改动清单，写回后在 Windows 剪映专业版里继续剪。也能用本地视频、图片、字幕和音频新建分轨草稿。
 
 > 把第 10 秒到第 15 秒的「今天下雨」改成「今天下雨了。」。保留字幕的字号、位置和出入点。先给我看修改前后对照，暂时别写回。
 
 [下载 Skill 安装包](https://github.com/OneGuoZexin/jianying-local-edit/releases/latest/download/jianying-local-edit.zip) · [查看代码](skills/jianying-local-edit) · [反馈问题](https://github.com/OneGuoZexin/jianying-local-edit/issues)
 
 这是一个社区项目。脚本直接操作本机草稿，不需要剪映 MCP，不会自动导出视频。**第一次请在剪映里复制一份草稿，用副本试。**
+
+## 选你要用的功能
+
+| 想做什么 | 准备什么 |
+| --- | --- |
+| 先试一下改字和撤销 | 安装 Skill 和 64 位 Python 3.11。自检使用临时草稿，无需提供视频。 |
+| 改现有字幕、剪点、镜头或音量 | 先只读查看草稿。普通 JSON 草稿可以直接使用，替换音视频还需要 ffprobe。 |
+| 新建多轨草稿，添加关键词高亮或花字 | 使用下文的可选扩展。首次安装联网获取依赖，后续在本地生成。 |
+| 生成解释动画、逐词大字和拟音 | 可另装 [zexin-motion](https://github.com/OneGuoZexin/zexin-motion)，将渲染好的分镜送入剪映。 |
+
+**v0.3.0** 修复了部分新建草稿中普通字幕被误判为逐字字幕的问题。新建后可以继续改字、追加同样式字幕、加向上滑动入场。已有逐字时间、动画和多样式高亮仍有保护，不能当作简单字幕覆盖。
 
 ## 安装
 
@@ -17,16 +28,41 @@
 ```text
 请用 $skill-installer 安装这个 GitHub 目录里的 Skill。
 https://github.com/OneGuoZexin/jianying-local-edit/tree/main/skills/jianying-local-edit
-安装后检查 Python 3.11 是否可用，先别打开或修改我的草稿。
+安装后用 64 位 Python 3.11 运行 scripts/check_install.py，只做内置自检，不打开我的草稿。
 ```
 
 **方法二 · 手动安装**
 
 1. 下载上方的 `jianying-local-edit.zip` 并解压。
 2. 把里面的 `jianying-local-edit` 文件夹放到 `%USERPROFILE%\.agents\skills\` 下。没有 `skills` 目录就新建一个。若已有同名版本，请先备份并避免重复安装。
-3. 确认文件位置为 `%USERPROFILE%\.agents\skills\jianying-local-edit\SKILL.md`。重新打开 Codex，在新对话输入 `$jianying-local-edit`。
+3. 确认文件位置为 `%USERPROFILE%\.agents\skills\jianying-local-edit\SKILL.md`。在 Codex 的下一轮对话输入 `$jianying-local-edit`。
 
 [Codex 的 Skill 目录说明](https://learn.chatgpt.com/docs/build-skills) · [安装包和版本记录](https://github.com/OneGuoZexin/jianying-local-edit/releases)
+
+## 先做一次无素材测试
+
+按实际安装位置设置 `$sk`，在 PowerShell 运行。自检只创建临时草稿，验证备份、试改、写入、读回和完整恢复。
+
+```powershell
+$sk = Join-Path $HOME '.agents\skills\jianying-local-edit'
+py -3.11 -B -X utf8 "$sk\scripts\check_install.py"
+```
+
+### 可选扩展 · 新建与原生效果
+
+已有草稿的基础编辑可以跳过这一步。新建草稿时，在同一窗口运行以下命令。首次安装从 GitHub 和 PyPI 下载约 37 MB，校验完成后写入当前用户的独立组件目录。
+
+```powershell
+py -3.11 -B -X utf8 "$sk\scripts\mate_setup.py"
+py -3.11 -B -X utf8 "$sk\scripts\mate.py" doctor
+py -3.11 -B -X utf8 "$sk\scripts\mate.py" search flower 综艺 --free
+```
+
+例如告诉 Codex「用我选的两个视频各取前 3 秒，新建 1080×1920 草稿，给第二段加一条关键词高亮字幕。写到新文件夹并核对轨道。」详见[计划示例与离线安装](skills/jianying-local-edit/references/mate.md)。
+
+- 资源检索结果来自索引。客户端可能仍需下载素材或开通相应权限。
+- 动态矩形蒙版需要用户本机的矩形模板。普通字幕的向上滑动入场需要剪映本机已缓存对应预设。安装包不提供这些资源。
+- 新建不会覆盖同名工程。替换原草稿时请使用下面的备份和试改流程。
 
 ## 第一次用
 
@@ -64,7 +100,11 @@ https://github.com/OneGuoZexin/jianying-local-edit/tree/main/skills/jianying-loc
 | 替换视频或音频 | 需要可从命令行调用的 `ffprobe`，可随 [FFmpeg](https://ffmpeg.org/download.html) 安装。 |
 | 逐字动画、多样式字幕、变速与复杂模板 | 内置操作有适用范围，先核对时间线。请勿强行写回不兼容的工程。 |
 
-本项目面向 Windows 剪映专业版已有工程。未验证 macOS、移动端、CapCut 或所有剪映版本。仅处理自己有权编辑的草稿。
+本项目面向 Windows 剪映专业版。未验证 macOS、移动端、CapCut 或所有剪映版本。仅处理自己有权编辑的草稿。
+
+## 文字入场动画
+
+例如「把第 8 秒的标题改成『这一年，我去了很多地方』，加 0.5 秒向上滑动入场，保留字体和颜色」。`rise_ms` 适用于单样式字幕。遇到实际动画、关键帧或共享的空动画引用时会停止。详见[剪辑操作](skills/jianying-local-edit/references/operations.md)。
 
 ## 开发与测试
 
@@ -78,9 +118,4 @@ py -3.11 -B -m unittest discover -s tests -v
 
 ## 许可与致谢
 
-项目原创部分采用 [MIT 许可](LICENSE)。随附的两个草稿读写模块来自 [aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)，保留 [Apache-2.0 许可](skills/jianying-local-edit/scripts/formatlib/LICENSE)与上游署名。详见[第三方声明](skills/jianying-local-edit/THIRD_PARTY.md)。
-
-
-## 文字入场动画 · v0.2.0
-
-可以说“把第 8 秒的标题改成『这一年，我去了很多地方』，加 0.5 秒向上滑动入场，保留字体和颜色”。对已有单样式字幕使用 subtitle 的 rise_ms 参数。需要本机已缓存剪映「向上滑动」文字预设，安装包不含预设。已有动画或关键帧时会停止。暂未提供通用转场、蒙版和任意特效操作。详见[剪辑操作](skills/jianying-local-edit/references/operations.md)。
+可选新建功能按需安装 [capcut-mate](https://github.com/Hommy-master/capcut-mate) 的指定版本及 pymediainfo。项目原创部分采用 [MIT 许可](LICENSE)。随附的两个草稿读写模块来自 [aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)，保留 [Apache-2.0 许可](skills/jianying-local-edit/scripts/formatlib/LICENSE)与上游署名。详见[第三方声明](skills/jianying-local-edit/THIRD_PARTY.md)。
