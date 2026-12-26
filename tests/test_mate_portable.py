@@ -156,6 +156,70 @@ class MatePortableTest(unittest.TestCase):
         self.assertTrue(editor("restore", "--job", job, "--review", stage["review"])["verified"])
         self.assertEqual(before, content.read_bytes())
 
+    @unittest.skipUnless(shutil.which("ffprobe"), "ffprobe required for media replacement")
+    def test_extract_music_wav_replace_gain_and_restore(self):
+        self.build()
+        content = self.dest / "draft_content.json"
+        meta = self.dest / "draft_meta_info.json"
+        original = (content.read_bytes(), meta.read_bytes())
+        before = json.loads(original[0])
+        old = before["materials"]["audios"][0]
+        self.assertEqual(old["type"], "extract_music")
+        segment = next(t for t in before["tracks"] if t["type"] == "audio")["segments"][0]
+        job = self.folder / "job"
+        plan = self.folder / "audio-edit.json"
+        new = self.folder / "新拟音.WAV"
+
+        def edit(op, *args):
+            return self.cli(op, "--draft", self.dest, "--job", job, *args, script="jy.py")
+
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-n", "-f", "lavfi",
+                        "-i", "anullsrc=r=48000:cl=stereo", "-t", "2", new], check=True, timeout=30)
+        plan.write_text(json.dumps({"edits": [
+            {"op": "replace", "segment": segment["id"], "old": self.audio.name, "path": str(new)},
+            {"op": "volume", "segment": segment["id"], "old": new.name, "gain": 0.5},
+        ]}), encoding="utf8")
+        edit("prepare")
+        stage = edit("stage", "--plan", plan)
+        self.assertEqual((content.read_bytes(), meta.read_bytes()), original)
+        self.assertTrue(edit("apply", "--review", stage["review"])["verified"])
+        after = json.loads(content.read_bytes())
+        current = after["materials"]["audios"][0]
+        self.assertEqual(current["type"], old["type"])
+        self.assertEqual(Path(current["path"]), new)
+        self.assertEqual(current["name"], new.name)
+        self.assertEqual(after["materials"]["texts"], before["materials"]["texts"])
+        updated = next(t for t in after["tracks"] if t["type"] == "audio")["segments"][0]
+        self.assertEqual(updated["target_timerange"], segment["target_timerange"])
+        self.assertEqual(updated["volume"], 0.5)
+        pool = json.loads(meta.read_bytes())["draft_materials"][0]["value"]
+        linked = next(item for item in pool if item["id"] == current["local_material_id"])
+        self.assertEqual(Path(linked["file_Path"]), new)
+        self.assertTrue(edit("restore", "--review", stage["review"])["verified"])
+        self.assertEqual((content.read_bytes(), meta.read_bytes()), original)
+
+    @unittest.skipUnless(shutil.which("ffprobe"), "ffprobe required for media replacement")
+    def test_extract_music_rejects_wrong_audio_format(self):
+        self.build()
+        content = self.dest / "draft_content.json"
+        before = content.read_bytes()
+        doc = json.loads(before)
+        audio = next(t for t in doc["tracks"] if t["type"] == "audio")["segments"][0]
+        for rate, channels in [(44100, "stereo"), (48000, "mono")]:
+            with self.subTest(rate=rate, channels=channels):
+                job = self.folder / f"job-{rate}"
+                new = self.folder / f"bad-{rate}.wav"
+                subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-n", "-f", "lavfi",
+                                "-i", f"anullsrc=r={rate}:cl={channels}", "-t", "2", new], check=True, timeout=30)
+                plan = self.folder / f"edit-{rate}.json"
+                plan.write_text(json.dumps({"edits": [
+                    {"op": "replace", "segment": audio["id"], "old": self.audio.name, "path": str(new)},
+                ]}), encoding="utf8")
+                self.cli("prepare", "--draft", self.dest, "--job", job, script="jy.py")
+                self.cli("stage", "--draft", self.dest, "--job", job, "--plan", plan, script="jy.py",
+                         expected="Audio format changed")
+                self.assertEqual(content.read_bytes(), before)
+
     def test_mask_missing_does_not_create_draft(self):
         self.add_rectangle()
         self.build(expected="mask_template")

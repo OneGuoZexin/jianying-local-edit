@@ -69,6 +69,9 @@ def replace(draft,a,s,op,rate):
     require(not p.is_relative_to(draft.folder) and p!=Path(a["path"]).resolve(),"Keep a distinct file for the new media")
     old=a["path"]
     kind={"video":"video","music":"audio","audio":"audio"}.get(a["type"])
+    # mate marks imported local WAVs as extract_music. Retain the original material type.
+    if a["type"]=="extract_music" and Path(old).suffix.lower()==".wav":
+        kind="audio"
     require(kind and p.suffix.lower()==Path(old).suffix.lower(),"Match original stream type and container")
     siblings=list(material_map(draft.doc).values())
     require(sum(m.get("local_material_id")==a.get("local_material_id") for m in siblings)==1,"Shared local ID")
