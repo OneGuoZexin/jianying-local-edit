@@ -1,0 +1,68 @@
+name: "问题反馈 · Bug report"
+description: "安装、试改、写入、恢复或客户端异常 · Report a reproducible failure"
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **这是公开表单。** 若担心草稿受损，先停止写入，在本地保留副本和完整任务目录。优先用内置案例复现。**不要上传草稿、媒体、字幕、备份、截图、完整日志、账号、路径、ID 或 review 值。**
+        This form is public. If a write was interrupted, stop and preserve the job locally. Use a bundled case. Omit personal files, logs, screenshots, paths, IDs, accounts and review values.
+  - type: dropdown
+    id: stage
+    attributes:
+      label: "最早出错的一步 · First failure"
+      options:
+        - "安装或预检 · install / doctor"
+        - "基础自检 · check_install"
+        - "演示 · demo"
+        - "检查或备份 · inspect / prepare"
+        - "预览 · stage"
+        - "写入 · apply"
+        - "撤销 · restore"
+        - "新建及效果 · optional builder"
+        - "客户端 · Jianying client"
+        - "其他 · other"
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: "环境版本 · Versions"
+      description: "提供 Skill 版本或提交号、Windows 版本和架构、Python 版本。若相关，补充剪映完整版本和 ffprobe 版本。"
+      placeholder: "Skill version or commit / Windows build + arch / Python / Jianying or untested / ffprobe"
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: "实际观察到哪一步 · Last observation"
+      options:
+        - "只运行了脚本 · CLI only"
+        - "仅检查生成文件或解码 · File check or decode only"
+        - "已尝试在剪映打开 · Tried opening in Jianying"
+        - "已尝试原速播放 · Tried normal-speed playback"
+        - "已尝试客户端导出 · Tried client export"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "复现步骤 · Steps to reproduce"
+      description: "写案例编号、操作顺序、是否有后续手改。仅私人草稿触发时，概括轨道和素材类型。"
+      placeholder: "Case 01 / preview / apply / restore. Use <work> in place of paths. Note any intervening edits."
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: "预期、实际结果和一行脱敏错误 · Expected vs actual and one sanitized error line"
+      description: "写明退出码和副本是否有变化。只摘录一行错误，去除个人信息。Include exit code and any change to the copy."
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "公开前检查 · Privacy"
+      options:
+        - label: "已移除所有私人信息和附件。I removed personal data and attachments."
+          required: true

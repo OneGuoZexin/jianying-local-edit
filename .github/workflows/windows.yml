@@ -1,0 +1,30 @@
+name: Windows offline checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.11"
+          architecture: x64
+      - name: Check the offline bundle
+        run: python -B -X utf8 skills/jianying-local-edit/scripts/doctor.py --json
+      - name: Run unit tests and report optional skips
+        run: python -B -X utf8 -m unittest discover -s tests -v
+      - name: Build local artifacts
+        run: python -B -X utf8 tools/package.py --out dist
+      - name: Exercise both archives and the installed skill without ffprobe
+        run: python -B -X utf8 tools/verify_zip.py dist --no-probe
+      - name: Exercise all available cases
+        run: python -B -X utf8 tools/verify_zip.py dist

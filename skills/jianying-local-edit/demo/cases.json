@@ -1,0 +1,487 @@
+[
+  {
+    "id": "01",
+    "zh": "只修片尾错字",
+    "en": "Fix one typo",
+    "check": "4.2–5.8 秒的「下次在见」变为「下次再见」，起止帧、字号和片头不变。",
+    "edits": [
+      {
+        "op": "subtitle",
+        "segment": "outro",
+        "old": "下次在见",
+        "text": "下次再见"
+      }
+    ]
+  },
+  {
+    "id": "02",
+    "zh": "给片头加双语断行",
+    "en": "Stack two languages",
+    "check": "片头同一条字幕分为中英文两行，中文在上。回读有换行，轨道仍只有两段字幕。",
+    "edits": [
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "进入轨道\nEntering orbit"
+      }
+    ]
+  },
+  {
+    "id": "03",
+    "zh": "补上第二次提示",
+    "en": "Fill a missing cue",
+    "check": "在中间空白插入「再次交会」，覆盖 3 秒脉冲。原片头和片尾时间不动。",
+    "edits": [
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "再次交会",
+        "frames": [
+          66,
+          114
+        ]
+      }
+    ]
+  },
+  {
+    "id": "04",
+    "zh": "用两张短卡做倒数",
+    "en": "Count down to the second pulse",
+    "check": "第 54–72 帧显示「二」，第 72–90 帧显示「一」。第 90 帧脉冲响起时字幕正好消失。",
+    "edits": [
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "二",
+        "frames": [
+          54,
+          72
+        ]
+      },
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "一",
+        "frames": [
+          72,
+          90
+        ]
+      }
+    ]
+  },
+  {
+    "id": "05",
+    "zh": "先改标题，再借用样式",
+    "en": "Reuse a revised caption",
+    "check": "片头改成「第一圈」后，插入项的 old 要写「第一圈」。3 秒处是独立的「第二圈」。",
+    "edits": [
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "第一圈"
+      },
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "第一圈",
+        "text": "第二圈",
+        "frames": [
+          66,
+          114
+        ]
+      }
+    ]
+  },
+  {
+    "id": "06",
+    "zh": "给片头多留阅读时间",
+    "en": "Extend a reading window",
+    "check": "只把片头出点从 1.8 秒延到 2.4 秒，入点保持 0.2 秒，音轨不移动。",
+    "edits": [
+      {
+        "op": "timing",
+        "segment": "intro",
+        "old": "进入轨道",
+        "frames": [
+          6,
+          72
+        ]
+      }
+    ]
+  },
+  {
+    "id": "07",
+    "zh": "让片尾卡在最后一击",
+    "en": "Snap an outro to a hit",
+    "check": "片尾字幕由第 150 帧开始，持续到第 180 帧前。最后一次提示音和字幕同起。",
+    "edits": [
+      {
+        "op": "timing",
+        "segment": "outro",
+        "old": "下次在见",
+        "frames": [
+          150,
+          180
+        ]
+      }
+    ]
+  },
+  {
+    "id": "08",
+    "zh": "用一句话接力换行",
+    "en": "Split a sentence at its pause",
+    "check": "把原片头拆成前后两段。「看那颗星」在 1.4 秒退场，「正沿轨道运行」同帧接上。",
+    "edits": [
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "看那颗星",
+        "frames": [
+          6,
+          42
+        ]
+      },
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "看那颗星",
+        "text": "正沿轨道运行",
+        "frames": [
+          42,
+          96
+        ]
+      }
+    ]
+  },
+  {
+    "id": "09",
+    "zh": "让拟音晚三帧",
+    "en": "Delay sound by three frames",
+    "check": "音轨整体后移 100 毫秒，故意制造延迟以练习辨别音画偏差。源入点和 5.5 秒长度不变。",
+    "edits": [
+      {
+        "op": "timing",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "frames": [
+          3,
+          168
+        ]
+      }
+    ]
+  },
+  {
+    "id": "10",
+    "zh": "给解说腾出音量",
+    "en": "Halve a non-unity gain",
+    "check": "把音轨绝对增益从 0.8 改为 0.4。画面和字幕不变，源 WAV 也不改变。",
+    "edits": [
+      {
+        "op": "volume",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "gain": 0.4
+      }
+    ]
+  },
+  {
+    "id": "11",
+    "zh": "制作静音展厅版",
+    "en": "Caption a silent display",
+    "check": "音轨保留但静音。用三条文字提示替代三次声音，中间一条由片头样式生成。",
+    "edits": [
+      {
+        "op": "volume",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "gain": 0
+      },
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "第二次交会",
+        "frames": [
+          69,
+          111
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "第一次交会"
+      },
+      {
+        "op": "subtitle",
+        "segment": "outro",
+        "old": "下次在见",
+        "text": "第三次交会"
+      }
+    ]
+  },
+  {
+    "id": "12",
+    "zh": "让两个字幕避开画面动作",
+    "en": "Clear the screen at impact",
+    "check": "片头提前到第 0–24 帧，片尾调到第 156–180 帧，三个动作点都不压字。",
+    "edits": [
+      {
+        "op": "timing",
+        "segment": "intro",
+        "old": "进入轨道",
+        "frames": [
+          0,
+          24
+        ]
+      },
+      {
+        "op": "timing",
+        "segment": "outro",
+        "old": "下次在见",
+        "frames": [
+          156,
+          180
+        ]
+      }
+    ]
+  },
+  {
+    "id": "13",
+    "zh": "试换整条画面",
+    "en": "Audition alternate footage",
+    "check": "只将 orbit.mp4 替为 tide.mp4。核对素材库同步改名、片长仍是 6 秒，故意保留原字幕和声音供 A/B 比较。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "shot",
+        "old": "orbit.mp4",
+        "path": "tide.mp4"
+      }
+    ]
+  },
+  {
+    "id": "14",
+    "zh": "试听另一种音色",
+    "en": "Audition a second sound",
+    "check": "画面不动，换成 drop.wav。源文件 6 秒，只用前 5.5 秒，保留 0.8 的增益。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          0,
+          5500000
+        ]
+      }
+    ]
+  },
+  {
+    "id": "15",
+    "zh": "给落水声做提前量",
+    "en": "Pre-lap replacement audio",
+    "check": "从 drop.wav 的 0.2 秒切入，仍占时间线 0–5.5 秒。第一个水滴提前到 0.8 秒，检查源入点和目标入点的区别。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          200000,
+          5500000
+        ]
+      }
+    ]
+  },
+  {
+    "id": "16",
+    "zh": "只保留收尾的一滴水",
+    "en": "Isolate the last drop",
+    "check": "画面换成水波。只截取源声音 4–6 秒并放回同一位置，前 4 秒无声，最后一滴在 5 秒。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "shot",
+        "old": "orbit.mp4",
+        "path": "tide.mp4"
+      },
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          4000000,
+          2000000
+        ],
+        "frames": [
+          120,
+          180
+        ]
+      }
+    ]
+  },
+  {
+    "id": "17",
+    "zh": "换音效后单独压低",
+    "en": "Set gain after a relink",
+    "check": "更换为 drop.wav 后以新文件名核对下一步。音轨绝对增益改为 0.35，检查两次操作指向同一片段。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          0,
+          5500000
+        ]
+      },
+      {
+        "op": "volume",
+        "segment": "sfx",
+        "old": "drop.wav",
+        "gain": 0.35
+      }
+    ]
+  },
+  {
+    "id": "18",
+    "zh": "把尾音移到片头做预告",
+    "en": "Move a tail sound to the head",
+    "check": "取源 4.5–5.5 秒填入片头 0.5–1.5 秒，第一击同时出现「先听一滴水」。只保留这一秒音频。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          4500000,
+          1000000
+        ],
+        "frames": [
+          15,
+          45
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "先听一滴水",
+        "frames": [
+          15,
+          45
+        ]
+      }
+    ]
+  },
+  {
+    "id": "19",
+    "zh": "出一版英文节拍提示",
+    "en": "Localize all three cues",
+    "check": "三句英文分别在动作前 0.2 秒入场，每句 24 帧。按时间排序，保留原有两段 ID。",
+    "edits": [
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "Watch the arc",
+        "frames": [
+          84,
+          108
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "Follow the light",
+        "frames": [
+          24,
+          48
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "outro",
+        "old": "下次在见",
+        "text": "One last pass",
+        "frames": [
+          144,
+          168
+        ]
+      }
+    ]
+  },
+  {
+    "id": "20",
+    "zh": "整条改成潮汐短片",
+    "en": "Re-cut the sequence as Tide",
+    "check": "画面与声音成对换成 tide.mp4 和 drop.wav，增益设为 0.65。三次落点的字幕依次为「第一滴」「涟漪散开」「水面又静了」，最后一句从 5.2 秒开始。",
+    "edits": [
+      {
+        "op": "replace",
+        "segment": "shot",
+        "old": "orbit.mp4",
+        "path": "tide.mp4"
+      },
+      {
+        "op": "replace",
+        "segment": "sfx",
+        "old": "pulse.wav",
+        "path": "drop.wav",
+        "source_us": [
+          0,
+          5500000
+        ]
+      },
+      {
+        "op": "volume",
+        "segment": "sfx",
+        "old": "drop.wav",
+        "gain": 0.65
+      },
+      {
+        "op": "insert_subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "涟漪散开",
+        "frames": [
+          78,
+          120
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "intro",
+        "old": "进入轨道",
+        "text": "第一滴",
+        "frames": [
+          12,
+          51
+        ]
+      },
+      {
+        "op": "subtitle",
+        "segment": "outro",
+        "old": "下次在见",
+        "text": "水面又静了",
+        "frames": [
+          156,
+          180
+        ]
+      }
+    ]
+  }
+]

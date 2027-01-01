@@ -1,2 +1,6 @@
 * text=auto eol=lf
 skills/jianying-local-edit/scripts/formatlib/** -text
+*.mp4 binary
+*.wav binary
+*.png binary
+*.cmd text eol=crlf

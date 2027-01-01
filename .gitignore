@@ -38,3 +38,14 @@ JianyingPro Drafts/
 jobs/
 backup/
 staged/
+
+# Only the named synthetic examples belong in Git.
+!skills/jianying-local-edit/demo/cases.json
+!skills/jianying-local-edit/demo/project/draft_content.json
+!skills/jianying-local-edit/demo/project/draft_meta_info.json
+!skills/jianying-local-edit/demo/media/orbit.mp4
+!skills/jianying-local-edit/demo/media/tide.mp4
+!skills/jianying-local-edit/demo/media/pulse.wav
+!skills/jianying-local-edit/demo/media/drop.wav
+dist/
+!docs/case-20.mp4

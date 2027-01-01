@@ -188,9 +188,15 @@ def apply_plan(draft,plan):
             replace(draft,a,s,op,Fraction(str(rate)))
         if action=="volume":
             require(track["type"] in ("audio","video") and not s.get("common_keyframes") and not s.get("keyframe_refs"),"Review keyframed volume separately")
-            require(math.isfinite(op["gain"]) and 0<=op["gain"]<=10,"Gain out of range")
+            old_gain = s.get("volume", 1.0)
+            require(type(op["gain"]) in (int, float) and math.isfinite(op["gain"]) and 0<=op["gain"]<=10,"Gain out of range")
             s["volume"]=float(op["gain"])
         changes.append(dict(op=action,segment=s["id"],old=old,new=label(a),before_us=before,after_us=bounds(s)))
+        if action == "volume":
+            changes[-1].update(before_gain=old_gain, after_gain=s["volume"])
+        if action == "replace":
+            changes[-1].update(source_us=[s["source_timerange"].get("start", 0),
+                                           s["source_timerange"]["duration"]])
     for t in d["tracks"]:
         entries=t.get("segments",[])
         if not any(s["id"] in timing for s in entries):continue

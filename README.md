@@ -1,123 +1,104 @@
-# 剪映本地草稿编辑 · Codex Skill
+# 剪映本地草稿编辑 · Jianying Local Edit
 
-告诉 Codex 要改哪几秒，保留手动剪好的部分。可以先看改动清单，写回后在 Windows 剪映专业版里继续剪。也能用本地视频、图片、字幕和音频新建分轨草稿。
+[English](README.en.md) · [安装](docs/installation.md) · [20 个案例](skills/jianying-local-edit/references/examples.md) · [实测范围](docs/compatibility.md) · [排错](docs/troubleshooting.md) · [参与维护](CONTRIBUTING.md)
 
-> 把第 10 秒到第 15 秒的「今天下雨」改成「今天下雨了。」。保留字幕的字号、位置和出入点。先给我看修改前后对照，暂时别写回。
+在 Windows 上告诉 Codex 要改哪几秒，先看差异，再把改动写进剪映草稿副本。你可以只修一句字幕，保留手动调好的剪点，也能换镜头、挪拟音、调音量。单独用 Python 也能跑完整练习。
 
-[下载 Skill 安装包](https://github.com/OneGuoZexin/jianying-local-edit/releases/latest/download/jianying-local-edit.zip) · [查看代码](skills/jianying-local-edit) · [反馈问题](https://github.com/OneGuoZexin/jianying-local-edit/issues)
+> 把片尾的「下次在见」改成「下次再见」。不要动时间、位置和字号。先把前后对照给我看。
 
-这是一个社区项目。脚本直接操作本机草稿，不需要剪映 MCP，不会自动导出视频。**第一次请在剪映里复制一份草稿，用副本试。**
+[![第 20 例同一时刻，左侧是行星和「进入轨道」，右侧是水滴和「第一滴」](docs/compare.jpg)](docs/case-20.mp4)
 
-## 选你要用的功能
+[看 12 秒前后对照](docs/case-20.mp4)　案例 20 用同一条时间线替换画面、拟音和字幕。这条对照视频由 FFmpeg 合成。另用剪映专业版 Windows 12.2.0.15103 实测案例 20，打开、原速播放和导出均通过。[查看 6 秒成片验收数据和限制](docs/compatibility.md)
 
-| 想做什么 | 准备什么 |
-| --- | --- |
-| 先试一下改字和撤销 | 安装 Skill 和 64 位 Python 3.11。自检使用临时草稿，无需提供视频。 |
-| 改现有字幕、剪点、镜头或音量 | 先只读查看草稿。普通 JSON 草稿可以直接使用，替换音视频还需要 ffprobe。 |
-| 新建多轨草稿，添加关键词高亮或花字 | 使用下文的可选扩展。首次安装联网获取依赖，后续在本地生成。 |
-| 生成解释动画、逐词大字和拟音 | 可另装 [zexin-motion](https://github.com/OneGuoZexin/zexin-motion)，将渲染好的分镜送入剪映。 |
+[下载 v0.4.0 安装包](https://github.com/OneGuoZexin/jianying-local-edit/releases/download/v0.4.0/jianying-local-edit.zip) · [发布说明与 SHA-256 校验值](https://github.com/OneGuoZexin/jianying-local-edit/releases/tag/v0.4.0)
 
-**v0.3.1** 修复部分本地 WAV 拟音无法替换的问题。现在可以替换剪映标记为 `extract_music` 的 WAV 并调整音量，原有的采样率、声道和时长检查继续生效。
+项目由社区独立维护，基础流程全程本地运行，无需剪映 MCP、积分或账号，不会启动剪映或自动导出。
 
-**v0.3.0** 修复了部分新建草稿中普通字幕被误判为逐字字幕的问题。新建后可以继续改字、追加同样式字幕、加向上滑动入场。已有逐字时间、动画和多样式高亮仍有保护，不能当作简单字幕覆盖。
+## 第一次运行，只用随包素材
 
-## 安装
+准备 Windows x64、[64 位 Python 3.11](https://www.python.org/downloads/windows/) 和 PowerShell。打开有 `SKILL.md` 和 `install.cmd` 的文件夹。源码包里是 [skills/jianying-local-edit](skills/jianying-local-edit/)，独立包里是 `jianying-local-edit`。**在这个文件夹里运行**下方命令。试装目录每次新建，不会注册为个人技能。
 
-需要 Windows x64、可访问本地文件的 Codex 和 [64 位 Python 3.11](https://www.python.org/downloads/windows/)。在 PowerShell 里运行 `py -3.11 --version` 确认解释器可用。
+```powershell
+$trial = Join-Path $env:TEMP ("jy-" + [guid]::NewGuid())
+py -3.11 -B -X utf8 .\scripts\doctor.py
+if ($LASTEXITCODE) { throw "Preflight failed" }
+.\install.cmd --dest "$trial"
+if ($LASTEXITCODE) { throw "Install failed" }
+$sk = Join-Path $trial 'jianying-local-edit'
+py -3.11 -B -X utf8 "$sk\scripts\demo.py" run 01 --work "$trial\01"
+if ($LASTEXITCODE) { throw "Demo failed" }
+Get-Content -Encoding UTF8 "$trial\01\preview.txt"
+```
 
-**方法一 · 直接把下面这段发给 Codex**
+成功时会看到这一行差异，随后可在 `$trial\01` 中核对文件。
 
 ```text
-请用 $skill-installer 安装这个 GitHub 目录里的 Skill。
-https://github.com/OneGuoZexin/jianying-local-edit/tree/main/skills/jianying-local-edit
-安装后用 64 位 Python 3.11 运行 scripts/check_install.py，只做内置自检，不打开我的草稿。
+subtitle        "下次在见"  4.200–5.800s → "下次再见"  4.200–5.800s
 ```
 
-**方法二 · 手动安装**
+`preview_unchanged`、`applied`、`restored`、`byte_identical` 四项都应为 true。最后一项表示演示副本的文件集合与逐文件哈希已恢复。若中途报错，按[排错指南](docs/troubleshooting.md)处理。
 
-1. 下载上方的 `jianying-local-edit.zip` 并解压。
-2. 把里面的 `jianying-local-edit` 文件夹放到 `%USERPROFILE%\.agents\skills\` 下。没有 `skills` 目录就新建一个。若已有同名版本，请先备份并避免重复安装。
-3. 确认文件位置为 `%USERPROFILE%\.agents\skills\jianying-local-edit\SKILL.md`。在 Codex 的下一轮对话输入 `$jianying-local-edit`。
+## 想停在预览这一步
 
-[Codex 的 Skill 目录说明](https://learn.chatgpt.com/docs/build-skills) · [安装包和版本记录](https://github.com/OneGuoZexin/jianying-local-edit/releases)
-
-## 先做一次无素材测试
-
-按实际安装位置设置 `$sk`，在 PowerShell 运行。自检只创建临时草稿，验证备份、试改、写入、读回和完整恢复。
+沿用上面的 `$sk` 和 `$trial`，这次把音效调到当前的一半。以下命令只生成预览和备份。
 
 ```powershell
-$sk = Join-Path $HOME '.agents\skills\jianying-local-edit'
-py -3.11 -B -X utf8 "$sk\scripts\check_install.py"
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$work = Join-Path $trial '10'
+$demo = Join-Path $sk 'scripts\demo.py'
+$preview = py -3.11 -B -X utf8 $demo preview 10 --work "$work" | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or !$preview.review) { throw "Preview failed" }
+Get-Content -Encoding UTF8 "$work\preview.txt"
 ```
 
-### 可选扩展 · 新建与原生效果
-
-已有草稿的基础编辑可以跳过这一步。新建草稿时，在同一窗口运行以下命令。首次安装从 GitHub 和 PyPI 下载约 37 MB，校验完成后写入当前用户的独立组件目录。
+核对 `pulse.wav  0.8 → 0.4`。确认要试写后运行下段，只改 `$work\copy`，在返回的音轨中查看 `volume`。
 
 ```powershell
-py -3.11 -B -X utf8 "$sk\scripts\mate_setup.py"
-py -3.11 -B -X utf8 "$sk\scripts\mate.py" doctor
-py -3.11 -B -X utf8 "$sk\scripts\mate.py" search flower 综艺 --free
+py -3.11 -B -X utf8 $demo apply --work "$work" --review $preview.review
 ```
 
-例如告诉 Codex「用我选的两个视频各取前 3 秒，新建 1080×1920 草稿，给第二段加一条关键词高亮字幕。写到新文件夹并核对轨道。」详见[计划示例与离线安装](skills/jianying-local-edit/references/mate.md)。
+需要撤销时，若没有后续改动，用刚才的任务和审阅值恢复。
 
-- 资源检索结果来自索引。客户端可能仍需下载素材或开通相应权限。
-- 动态矩形蒙版需要用户本机的矩形模板。普通字幕的向上滑动入场需要剪映本机已缓存对应预设。安装包不提供这些资源。
-- 新建不会覆盖同名工程。替换原草稿时请使用下面的备份和试改流程。
+```powershell
+py -3.11 -B -X utf8 $demo restore --work "$work" --review $preview.review
+```
 
-## 第一次用
+[分步说明和目录结构](skills/jianying-local-edit/demo/README.md)　·　[案例计划](skills/jianying-local-edit/demo/cases.json)　·　[自制音画素材与源码](docs/media.md)
 
-在剪映中保存并退出目标草稿，等同步完成。把下面的示例路径换成**包含 `draft_content.json` 的副本文件夹**。先让 Codex 只读检查。
+## 选一个剪辑任务
+
+| 想解决的问题 | 从哪个案例开始 | 额外依赖 |
+| --- | --- | --- |
+| 片尾错字、双语断行、漏掉一句、倒数、改完标题继续借用样式 | 01–05 | 无 |
+| 字幕来不及看、提前退场、避开动作，或把一句拆成两条 | 06–08、12 | 无 |
+| 拟音慢三帧、音量减半、静音展厅版、英文节拍提示 | 09–11、19 | 无 |
+| 换画面或音色、剪出一滴水、把尾音提到开头 | 13–18 | [ffprobe](https://ffmpeg.org/download.html) |
+| 把行星短片重剪成潮汐短片 | 20 | ffprobe |
+
+[20 个案例](skills/jianying-local-edit/references/examples.md)每个都附命令、具体改动和验收点。只想看清单可运行 `py -3.11 -B -X utf8 "$sk\scripts\demo.py" list`。
+
+## 正式使用
+
+**留意草稿库扫描。** 剪映启动时可能更新其他新草稿的登记信息，包括草稿 ID。需要原库文件逐字节不变时，请在独立空库环境里做客户端测试。上面的离线练习不启动剪映。
+
+1. 确认没有其他同名技能后，在原解压目录运行 `.\install.cmd --user`。目标是 `%USERPROFILE%\.agents\skills\jianying-local-edit`，碰到已有目标会停止。自定义技能目录请看[安装与升级](docs/installation.md)。
+2. 在剪映中复制草稿，保存、关闭副本并等同步结束。保留原素材。明确指定含 `draft_content.json` 的副本目录，先让 Codex 只读检查。
+3. 确认目标片段后，按 [Skill 流程](skills/jianying-local-edit/SKILL.md) 新建独立任务，先备份、试改并检查差异。确认后再写回。若发现后续手改、文件占用或镜像不一致，保留现场。不要用旧备份覆盖。
+4. 在剪映打开副本，以原速播放改动前后几秒。备份不含外部媒体。命令输出、备份和任务目录可能包含素材路径与字幕，反馈时只需案例号和一行脱敏错误。
 
 ```text
-请用 $jianying-local-edit 检查 C:\Demo\周末散步_副本。
-列出前 20 秒的字幕、片段时间和音轨，告诉我是否缺少运行组件。只读，不写入。
+请用 $jianying-local-edit 只读检查我指定的草稿副本。列出前 20 秒的字幕和音轨。
+找到「下次在见」后先给我时间范围、原文和改法。不要写回。
 ```
 
-接下来可以这样说。
+基础案例使用明文 JSON。部分本地格式另需运行组件，复杂关键帧、逐字字幕、共享素材和已有动画有编辑限制。[操作参数](skills/jianying-local-edit/references/operations.md) · [组件与恢复](skills/jianying-local-edit/references/runtime.md) · [版本与未测项](docs/compatibility.md)
 
-| 目标 | 发给 Codex 的话 |
-| --- | --- |
-| 修正字幕 | 把第 12 秒的「在见」改为「再见」，保留字号、位置和时长。 |
-| 增加字幕 | 参考上一条字幕的样式，在第 16 到 18 秒加一句「明天见」。先检查有没有重叠。 |
-| 调整音量 | 只把第二段背景音乐调到当前音量的一半，保留人声。如果有音量关键帧先停下来。 |
-| 替换镜头 | 用我指定的新视频换掉第二个镜头，保留原剪点。先核对时长、尺寸和像素格式。 |
-| 撤销 | 用上次任务的备份恢复。发现之后还有手动修改就停下，别覆盖。 |
+## 可选的新建和效果
 
-## 写入前后会发生什么
+[新建扩展](skills/jianying-local-edit/references/mate.md)可用自己的素材搭建分轨草稿，查询资源，制作关键词高亮和花字。首次安装需另行联网获取固定版本的 capcut-mate 与 pymediainfo。预设、动态矩形模板和效果权限取决于本机，基础练习无需安装这些组件。
 
-脚本先备份工程目录，在独立目录里生成待写文件和改动清单。核对通过后才写回指定草稿，并回读检查。发现备份后工程被改动、活动时间线副本不一致或文件被占用时，脚本会停止写入。
+## 维护与许可
 
-- **外部素材**不在工程目录备份里。保留原视频和音频，别用同名文件覆盖。
-- **隐私**值得留意。脚本在本地读写，Codex 对话和命令输出可能包含路径、文件名或字幕。反馈问题时请删去个人信息，不要上传草稿、备份或完整日志。
-- **验收**请在剪映中打开副本，播放改动前后几秒，检查画面、字幕和声音。文件回读只能验证数据。
+[版本记录](CHANGELOG.md) · [已知问题和优先级](docs/priorities.md) · [本地构建与验收](docs/maintenance.md) · [反馈问题](https://github.com/OneGuoZexin/jianying-local-edit/issues/new/choose)
 
-## 兼容性
-
-| 情况 | 需要准备什么 |
-| --- | --- |
-| 明文 JSON 草稿 | Python 3.11，基本操作无需额外安装 Python 包。 |
-| 需要剪映本地组件的草稿 | 见[运行说明](skills/jianying-local-edit/references/runtime.md)。首次配置需要 7-Zip，可能下载约 703 MB，缓存约 404 MB。安装包内不含剪映或 DLL。 |
-| 替换视频或音频 | 需要可从命令行调用的 `ffprobe`，可随 [FFmpeg](https://ffmpeg.org/download.html) 安装。 |
-| 逐字动画、多样式字幕、变速与复杂模板 | 内置操作有适用范围，先核对时间线。请勿强行写回不兼容的工程。 |
-
-本项目面向 Windows 剪映专业版。未验证 macOS、移动端、CapCut 或所有剪映版本。仅处理自己有权编辑的草稿。
-
-## 文字入场动画
-
-例如「把第 8 秒的标题改成『这一年，我去了很多地方』，加 0.5 秒向上滑动入场，保留字体和颜色」。`rise_ms` 适用于单样式字幕。遇到实际动画、关键帧或共享的空动画引用时会停止。详见[剪辑操作](skills/jianying-local-edit/references/operations.md)。
-
-## 开发与测试
-
-在仓库根目录运行以下命令。测试会在系统临时目录生成虚构的中文 JSON 草稿，验证字幕编辑、备份、恢复与并发修改保护，无需真实素材。
-
-```powershell
-py -3.11 -B -m unittest discover -s tests -v
-```
-
-[Skill 指令](skills/jianying-local-edit/SKILL.md) · [计划文件格式](skills/jianying-local-edit/references/operations.md) · [运行与恢复](skills/jianying-local-edit/references/runtime.md)
-
-## 许可与致谢
-
-可选新建功能按需安装 [capcut-mate](https://github.com/Hommy-master/capcut-mate) 的指定版本及 pymediainfo。项目原创部分采用 [MIT 许可](LICENSE)。随附的两个草稿读写模块来自 [aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)，保留 [Apache-2.0 许可](skills/jianying-local-edit/scripts/formatlib/LICENSE)与上游署名。详见[第三方声明](skills/jianying-local-edit/THIRD_PARTY.md)。
+原创脚本、案例和四个自制素材采用 [MIT](LICENSE)。两个随附的 pyJianYingDraft 模块和演示工程沿用 [Apache-2.0](skills/jianying-local-edit/scripts/formatlib/LICENSE)。详见[上游署名与改动](skills/jianying-local-edit/THIRD_PARTY.md)。不附剪映客户端、字体、预设或第三方运行库。
